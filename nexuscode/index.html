@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexusCode Editor</title>
+
+    <!-- CodeMirror CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/addon/dialog/dialog.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/addon/fold/foldgutter.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/addon/hint/show-hint.min.css">
+
+    <!-- App CSS -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div class="app-container">
+
+        <!-- TOP BAR -->
+        <header class="top-bar">
+            <div class="logo">
+                <span class="logo-icon">⚡</span>
+                <span class="logo-text">NexusCode</span>
+            </div>
+
+            <nav class="menu-bar">
+                <div class="menu-item" data-menu="file">
+                    Fichier
+                    <div class="dropdown" id="fileMenu"></div>
+                </div>
+                <div class="menu-item" data-menu="edit">
+                    Édition
+                    <div class="dropdown" id="editMenu"></div>
+                </div>
+                <div class="menu-item" data-menu="view">
+                    Affichage
+                    <div class="dropdown" id="viewMenu"></div>
+                </div>
+                <div class="menu-item" data-menu="git">
+                    GitHub
+                    <div class="dropdown" id="gitMenu"></div>
+                </div>
+            </nav>
+
+            <div class="toolbar">
+                <button class="mobile-menu-btn" id="btnMobileMenu" title="Menu">☰</button>
+                <button class="mobile-menu-btn" id="btnMobileSidebar" title="Fichiers">📁</button>
+                <button class="toolbar-btn" id="btnGoLive" title="Go Live (Ctrl+Shift+P)">
+                    ▶ Go Live
+                </button>
+                <select id="themeSelect" title="Changer de thème">
+                    <option value="cyberpunk">Cyberpunk 2077</option>
+                    <option value="neon-genesis">Neon Genesis</option>
+                    <option value="synthwave">Synthwave</option>
+                    <option value="tokyo-night">Tokyo Night</option>
+                    <option value="dracula">Dracula</option>
+                </select>
+            </div>
+        </header>
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+
+            <!-- SIDEBAR OVERLAY MOBILE -->
+            <div class="sidebar-overlay-mobile" id="sidebarOverlayMobile"></div>
+
+            <!-- SIDEBAR -->
+            <aside class="sidebar" id="sidebar">
+                <!-- Explorer Section -->
+                <div class="sidebar-section" id="explorerSection">
+                    <div class="sidebar-header">
+                        <span>📁 EXPLORATEUR</span>
+                        <div class="sidebar-actions">
+                            <button class="icon-btn" id="btnNewFile" title="Nouveau fichier">+📄</button>
+                            <button class="icon-btn" id="btnNewFolder" title="Nouveau dossier">+📁</button>
+                            <button class="icon-btn" id="btnRefresh" title="Rafraîchir">🔄</button>
+                        </div>
+                    </div>
+                    <div class="sidebar-content">
+                        <div class="folder-info" id="folderInfo"></div>
+                        <div class="file-tree" id="fileTree"></div>
+                    </div>
+                </div>
+
+                <!-- Snippets Section -->
+                <div class="sidebar-section collapsed" id="snippetsSection">
+                    <div class="sidebar-header" data-toggle="snippetsSection">
+                        <span>🧩 BLOCS DE CODE</span>
+                        <span class="collapse-icon">▶</span>
+                    </div>
+                    <div class="sidebar-content">
+                        <div class="snippets-list" id="snippetsList"></div>
+                    </div>
+                </div>
+
+                <!-- Source Control Section -->
+                <div class="sidebar-section collapsed" id="gitSection">
+                    <div class="sidebar-header" data-toggle="gitSection">
+                        <span>📊 SOURCE CONTROL</span>
+                        <span class="collapse-icon">▶</span>
+                    </div>
+                    <div class="sidebar-content">
+                        <div class="git-panel" id="gitPanel"></div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- RESIZE HANDLE SIDEBAR -->
+            <div class="resize-handle vertical" id="sidebarResize"></div>
+
+            <!-- EDITOR AREA -->
+            <section class="editor-area" id="editorArea">
+                <!-- Left Editor Panel -->
+                <div class="editor-panel" id="leftPanel">
+                    <div class="tabs-container" id="leftTabs"></div>
+                    <div class="editor-wrapper">
+                        <div class="empty-state" id="emptyState">
+                            <div class="empty-icon">📝</div>
+                            <h3>Bienvenue dans NexusCode</h3>
+                            <p>Ouvrez un dossier ou créez un fichier pour commencer</p>
+                            <div class="empty-actions">
+                                <button class="btn primary" id="btnOpenFolder">📁 Ouvrir un dossier</button>
+                                <button class="btn secondary" id="btnNewProject">✨ Nouveau projet</button>
+                            </div>
+                        </div>
+                        <textarea id="leftEditor"></textarea>
+                    </div>
+                </div>
+
+                <!-- SPLIT HANDLE -->
+                <div class="resize-handle vertical hidden" id="splitHandle"></div>
+
+                <!-- Right Editor Panel (for split view) -->
+                <div class="editor-panel hidden" id="rightPanel">
+                    <div class="tabs-container" id="rightTabs"></div>
+                    <div class="editor-wrapper">
+                        <textarea id="rightEditor"></textarea>
+                    </div>
+                </div>
+            </section>
+
+            <!-- RESIZE HANDLE PREVIEW -->
+            <div class="resize-handle vertical hidden" id="previewResize"></div>
+
+            <!-- PREVIEW PANEL -->
+            <aside class="preview-panel hidden" id="previewPanel">
+                <div class="preview-header">
+                    <span>🌐 Live Preview</span>
+                    <div class="preview-actions">
+                        <button class="icon-btn" id="btnRefreshPreview" title="Rafraîchir">🔄</button>
+                        <button class="icon-btn" id="btnDragMode" title="Mode Drag & Drop">✋</button>
+                        <button class="icon-btn" id="btnOpenExternal" title="Ouvrir dans un nouvel onglet">↗️</button>
+                        <button class="icon-btn" id="btnClosePreview" title="Fermer">✕</button>
+                    </div>
+                </div>
+                <iframe id="previewFrame" sandbox="allow-scripts allow-modals allow-forms"></iframe>
+            </aside>
+
+        </main>
+
+        <!-- STATUS BAR -->
+        <footer class="status-bar">
+            <div class="status-left">
+                <span class="status-item" id="statusFolder">💾 Mode local</span>
+                <span class="status-item" id="statusGit"></span>
+                <span class="status-item" id="statusFiles"></span>
+            </div>
+            <div class="status-right">
+                <span class="status-item" id="statusCursor">Ln 1, Col 1</span>
+                <span class="status-item" id="statusLanguage">Texte</span>
+                <span class="status-item">UTF-8</span>
+            </div>
+        </footer>
+
+    </div>
+
+    <!-- CONTEXT MENU -->
+    <div class="context-menu hidden" id="contextMenu"></div>
+
+    <!-- MODAL OVERLAY -->
+    <div class="modal-overlay hidden" id="modalOverlay">
+        <div class="modal" id="modal"></div>
+    </div>
+
+    <!-- NOTIFICATION CONTAINER -->
+    <div class="notification-container" id="notifications"></div>
+
+    <!-- HIDDEN FILE INPUTS -->
+    <input type="file" id="fileInput" multiple hidden>
+    <input type="file" id="folderInput" webkitdirectory hidden>
+
+    <!-- CodeMirror JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/codemirror.min.js"></script>
+    <!-- Modes -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/mode/xml/xml.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/mode/htmlmixed/htmlmixed.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/mode/css/css.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/mode/javascript/javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/mode/jsx/jsx.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/mode/php/php.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/mode/python/python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/mode/markdown/markdown.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/mode/clike/clike.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/mode/sql/sql.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/mode/shell/shell.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/mode/yaml/yaml.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/mode/sass/sass.min.js"></script>
+    <!-- Addons -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/addon/edit/closebrackets.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/addon/edit/closetag.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/addon/edit/matchbrackets.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/addon/edit/matchtags.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/addon/selection/active-line.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/addon/search/search.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/addon/search/searchcursor.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/addon/search/jump-to-line.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/addon/dialog/dialog.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/addon/comment/comment.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/addon/fold/foldcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/addon/fold/foldgutter.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/addon/fold/brace-fold.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/addon/fold/xml-fold.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/addon/hint/show-hint.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/addon/hint/html-hint.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/addon/hint/css-hint.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/addon/hint/javascript-hint.min.js"></script>
+
+    <!-- App JS (type module pour imports) -->
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>
